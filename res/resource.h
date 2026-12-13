@@ -1,0 +1,11 @@
+#pragma once
+
+#define IDI_APP 101
+#define IDI_DOCUMENT 102
+#define IDI_SWF 103
+#define IDR_FONT_MOJANGLES 201
+#define IDR_FONT_MOJANGLES11 202
+#define IDR_FONT_MOJANGLES7 203
+#define IDR_LOGO 301
+#define IDR_DOCUMENT 302
+#define IDR_SWF 303

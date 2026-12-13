@@ -1,0 +1,86 @@
+#include "SetupResource.h"
+#include <winres.h>
+
+IDI_SETUP ICON "app.ico"
+IDR_SETUP_LOGO RCDATA "logo.png"
+IDR_PAYLOAD RCDATA "LCEUIEditor.exe"
+
+
+IDD_WELCOME DIALOGEX 0, 0, 317, 193
+STYLE DS_SHELLFONT | WS_CHILD | WS_DISABLED | WS_CAPTION
+CAPTION "LCE UI Editor Setup"
+FONT 8, "MS Shell Dlg", 0, 0, 0x1
+BEGIN
+	LTEXT "Welcome to the LCE UI Editor Setup Wizard", IDC_TITLE, 115, 8, 195, 26
+	LTEXT "This wizard will install LCE UI Editor 1.0 on your computer.\n\nLCE UI Editor edits FUI and SWF files, including those inside .arc archives.\n\nCreated by ByteBukkit.\n\nClick Next to continue.", -1, 115, 42, 195, 140
+END
+
+IDD_DESTINATION DIALOGEX 0, 0, 317, 143
+STYLE DS_SHELLFONT | WS_CHILD | WS_DISABLED | WS_CAPTION
+CAPTION "LCE UI Editor Setup"
+FONT 8, "MS Shell Dlg", 0, 0, 0x1
+BEGIN
+	LTEXT "Setup will install LCE UI Editor in the following folder. To install in a different folder, click Browse and select another folder. Click Next to continue.", -1, 21, 1, 275, 26
+	GROUPBOX "Destination Folder", -1, 21, 32, 275, 40
+	EDITTEXT IDC_PATH, 30, 48, 196, 14, ES_AUTOHSCROLL
+	PUSHBUTTON "B&rowse...", IDC_BROWSE, 232, 47, 56, 15
+	LTEXT "", IDC_SPACE, 21, 82, 275, 10
+	LTEXT "LCE UI Editor is installed for the current user only and does not require administrator rights.", -1, 21, 96, 275, 20
+END
+
+IDD_OPTIONS DIALOGEX 0, 0, 317, 143
+STYLE DS_SHELLFONT | WS_CHILD | WS_DISABLED | WS_CAPTION
+CAPTION "LCE UI Editor Setup"
+FONT 8, "MS Shell Dlg", 0, 0, 0x1
+BEGIN
+	LTEXT "Select the additional tasks you would like Setup to perform while installing LCE UI Editor, then click Next.", -1, 21, 1, 275, 18
+	GROUPBOX "Additional shortcuts", -1, 21, 24, 275, 44
+	AUTOCHECKBOX "Create a &Start menu shortcut", IDC_STARTMENU, 30, 38, 250, 10
+	AUTOCHECKBOX "Create a &desktop shortcut", IDC_DESKTOP, 30, 52, 250, 10
+	GROUPBOX "File associations", -1, 21, 74, 275, 30
+	AUTOCHECKBOX "&Open .fui and .swf files with LCE UI Editor", IDC_ASSOCIATE, 30, 88, 250, 10
+END
+
+IDD_INSTALLING DIALOGEX 0, 0, 317, 143
+STYLE DS_SHELLFONT | WS_CHILD | WS_DISABLED | WS_CAPTION
+CAPTION "LCE UI Editor Setup"
+FONT 8, "MS Shell Dlg", 0, 0, 0x1
+BEGIN
+	LTEXT "Preparing to install...", IDC_STATUS, 21, 1, 275, 10
+	CONTROL "", IDC_PROGRESS, "msctls_progress32", WS_BORDER, 21, 14, 275, 12
+	LISTBOX IDC_LOG, 21, 32, 275, 104, LBS_NOINTEGRALHEIGHT | LBS_NOSEL | WS_VSCROLL | WS_BORDER
+END
+
+IDD_FINISH DIALOGEX 0, 0, 317, 193
+STYLE DS_SHELLFONT | WS_CHILD | WS_DISABLED | WS_CAPTION
+CAPTION "LCE UI Editor Setup"
+FONT 8, "MS Shell Dlg", 0, 0, 0x1
+BEGIN
+	LTEXT "Completing the LCE UI Editor Setup Wizard", IDC_TITLE, 115, 8, 195, 26
+	LTEXT "LCE UI Editor has been installed on your computer.\n\nThe application can be launched from the installed shortcuts.\n\nClick Finish to exit Setup.", IDC_FINISHTEXT, 115, 42, 195, 80
+	AUTOCHECKBOX "&Launch LCE UI Editor", IDC_LAUNCH, 115, 130, 195, 10
+END
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION 1,0,0,0
+PRODUCTVERSION 1,0,0,0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+	BLOCK "StringFileInfo"
+	BEGIN
+		BLOCK "040904b0"
+		BEGIN
+			VALUE "CompanyName", "ByteBukkit"
+			VALUE "FileDescription", "LCE UI Editor Setup"
+			VALUE "FileVersion", "1.0.0.0"
+			VALUE "ProductName", "LCE UI Editor"
+			VALUE "ProductVersion", "1.0.0.0"
+			VALUE "OriginalFilename", "Setup.exe"
+		END
+	END
+	BLOCK "VarFileInfo"
+	BEGIN
+		VALUE "Translation", 0x409, 1200
+	END
+END
