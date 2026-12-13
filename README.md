@@ -1,3 +1,5 @@
+<img width="1920" height="1037" alt="image" src="https://github.com/user-attachments/assets/02e69a21-3169-480f-818e-50655d20b500" />
+
 # LCE UI Editor
 
 An editor for the UI files used by Minecraft: Legacy Console Edition. It opens and saves both **FUI** and **SWF** files.
