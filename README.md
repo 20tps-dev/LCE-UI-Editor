@@ -4,6 +4,8 @@
 
 An editor for the UI files used by Minecraft: Legacy Console Edition. It opens and saves both **FUI** and **SWF** files.
 
+this uses ai but it works very well no slop but ai
+
 Created by [ByteBukkit](https://github.com/bytebukkit).
 
 ## Features
