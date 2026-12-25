@@ -1,12 +1,14 @@
-<img width="1920" height="1037" alt="image" src="https://github.com/user-attachments/assets/02e69a21-3169-480f-818e-50655d20b500" />
-
 # LCE UI Editor
 
+<img width="1920" height="1031" alt="image" src="https://github.com/user-attachments/assets/6d38c2a9-c599-4b06-9c60-cfd61709ade0" />
+
+> Disclaimer: The LCE UI Editor has used artificial intelligence to help read, save and edit these file formats.
 An editor for the UI files used by Minecraft: Legacy Console Edition. It opens and saves both **FUI** and **SWF** files.
 
-this uses ai but it works very well no slop but ai
+### **Instantly test it online in WebAssembly here: [LCE Network - LCE UI Editor](https://158.178.145.216/editor)**
 
-Created by [ByteBukkit](https://github.com/bytebukkit).
+
+**Created by [20tps](https://github.com/20tps-dev).**
 
 ## Features
 
