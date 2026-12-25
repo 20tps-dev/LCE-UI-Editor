@@ -3,6 +3,7 @@
 
 #include "../app/Commands.h"
 #include "../app/Util.h"
+#include "../fui/Swf.h"
 #include "../fui/TimelineEdit.h"
 #include "../render/Renderer.h"
 
@@ -169,24 +170,38 @@ private:
 		if (expanded())
 		{
 			row();
-			text(L"SWF:", widen(fui::fixedString(h.swfFileName)), [&doc](const std::wstring &value) {
-				fui::setFixedString(doc.file.header.swfFileName, narrow(value));
-				app().edited(Change_Document);
-			});
-			row();
-			number(L"Version:", h.version, { 1, 0, 255, 0 }, [&doc](double value) {
-				doc.file.header.version = (uint8_t)value;
-				app().edited(Change_Document);
-			});
-			row();
-			text(L"Signature:", widen(std::string(h.signature, 3)), [&doc](const std::wstring &value) {
-				std::string signature = narrow(value);
-				signature.resize(3, ' ');
-				memcpy(doc.file.header.signature, signature.data(), 3);
-				app().edited(Change_Document);
-			});
-			row();
-			value(L"Byte order:", doc.file.bigEndian ? L"Big endian" : L"Little endian");
+			value(L"Format:", widen(fui::formatName(doc.format)));
+			if (doc.format == fui::SourceFormat::Fui)
+			{
+				row();
+				text(L"Source SWF:", widen(fui::fixedString(h.swfFileName)), [&doc](const std::wstring &value) {
+					fui::setFixedString(doc.file.header.swfFileName, narrow(value));
+					app().edited(Change_Document);
+				});
+				row();
+				number(L"Version:", h.version, { 1, 0, 255, 0 }, [&doc](double value) {
+					doc.file.header.version = (uint8_t)value;
+					app().edited(Change_Document);
+				});
+				row();
+				text(L"Signature:", widen(std::string(h.signature, 3)), [&doc](const std::wstring &value) {
+					std::string signature = narrow(value);
+					signature.resize(3, ' ');
+					memcpy(doc.file.header.signature, signature.data(), 3);
+					app().edited(Change_Document);
+				});
+				row();
+				value(L"Byte order:", doc.file.bigEndian ? L"Big endian" : L"Little endian");
+			}
+			else if (doc.format == fui::SourceFormat::Swf && doc.file.swf)
+			{
+				row();
+				value(L"SWF version:", std::to_wstring(doc.file.swf->version));
+				row();
+				value(L"Compression:", doc.file.swf->compression == 'F' ? L"None" : L"zlib");
+				row();
+				value(L"Movie rate:", numberText(doc.file.swf->frameRate / 256.0) + L" fps");
+			}
 			row();
 			value(L"Library name:", widen(doc.libraryName()));
 			if (doc.fromArchive())
@@ -226,16 +241,19 @@ private:
 		section(L"HEADER", true);
 		if (expanded())
 		{
-			row();
-			number(L"Unknown:", h.unknown, { 1, 0, 4294967295.0, 0 }, [&doc](double value) {
-				doc.file.header.unknown = (uint32_t)value;
-				app().edited(Change_Document);
-			});
-			row();
-			number(L"Content size:", h.contentSize, { 1, 0, 4294967295.0, 0 }, [&doc](double value) {
-				doc.file.header.contentSize = (uint32_t)value;
-				app().edited(Change_Document);
-			});
+			if (doc.format == fui::SourceFormat::Fui)
+			{
+				row();
+				number(L"Unknown:", h.unknown, { 1, 0, 4294967295.0, 0 }, [&doc](double value) {
+					doc.file.header.unknown = (uint32_t)value;
+					app().edited(Change_Document);
+				});
+				row();
+				number(L"Content size:", h.contentSize, { 1, 0, 4294967295.0, 0 }, [&doc](double value) {
+					doc.file.header.contentSize = (uint32_t)value;
+					app().edited(Change_Document);
+				});
+			}
 			const fui::File &f = doc.file;
 			const std::pair<const wchar_t *, size_t> counts[] = {
 				{ L"Timelines:", f.timelines.size() },
@@ -259,7 +277,7 @@ private:
 			button(L"Dump Header to Output", [] { app().command(Cmd_DumpHeader); });
 		}
 
-		section(L"SWF HISTORY", true);
+		section(doc.format == fui::SourceFormat::Swf ? L"SWF HISTORY" : L"FUI HISTORY", true);
 		if (expanded())
 		{
 			if (doc.history.empty())
@@ -384,7 +402,7 @@ private:
 			{
 				row();
 				int library = doc.libraries.indexOf(instance.object.file);
-				value(L"Library:", library >= 0 ? widen(doc.libraries.library(library).name) : L"(external)");
+				value(L"Library:", library >= 0 ? widen(doc.libraries.label(doc.libraries.library(library))) : L"(external)");
 			}
 			if (instance.isTimeline())
 			{
@@ -841,7 +859,7 @@ private:
 			else
 			{
 				int library = doc.libraries.indexOf(&file);
-				value(L"Source:", library >= 0 ? widen(doc.libraries.library(library).name) : L"(external)");
+				value(L"Source:", library >= 0 ? widen(doc.libraries.label(doc.libraries.library(library))) : L"(external)");
 			}
 		}
 
@@ -903,7 +921,7 @@ private:
 			row();
 			value(L"Import index:", std::to_wstring(reference.fileIndex));
 			row();
-			value(L"Library:", widen(file.importLibraryFile(reference.fileIndex)));
+			value(L"Library:", widen(doc.libraries.importLabel(&file, reference.fileIndex)));
 			fui::ObjectRef target = doc.libraries.resolveReference(&file, item.index);
 			row();
 			value(L"Resolved:", target.valid() ? widen(target.file->objectDisplayName(target.type, target.index)) : L"Missing");

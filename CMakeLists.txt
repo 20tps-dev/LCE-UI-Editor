@@ -41,6 +41,7 @@ add_executable(LCEUIEditor WIN32
 	src/ui/Panel.cpp
 	src/ui/Splash.cpp
 	src/ui/StartPage.cpp
+	src/ui/Icons.cpp
 	src/ui/Theme.cpp
 	src/ui/Tooltip.cpp
 	src/panels/ActionsPanel.cpp

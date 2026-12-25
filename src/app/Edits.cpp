@@ -437,6 +437,19 @@ bool renameSymbol(Document &doc, int symbolIndex, const std::string &name)
 	return true;
 }
 
+// Import tables name libraries with .swf even inside FUI files, because that is what the game looks up.
+std::string importDisplayName(const Document &doc, int importIndex)
+{
+	std::string name = fui::fixedString(doc.file.importAssets[importIndex].name);
+	return doc.format == fui::SourceFormat::Fui ? fui::withFormatExtension(name, doc.format) : name;
+}
+
+void renameImport(Document &doc, int importIndex, const std::string &libraryFile)
+{
+	std::string name = doc.format == fui::SourceFormat::Fui ? fui::withFormatExtension(libraryFile, fui::SourceFormat::Swf) : libraryFile;
+	fui::setFixedString(doc.file.importAssets[importIndex].name, name);
+}
+
 int addImport(Document &doc, const std::string &libraryFile)
 {
 	std::string name = libraryFile;

@@ -41,6 +41,8 @@ void arrange(Document &doc, int command);
 
 int newSymbol(Document &doc, const std::string &name);
 bool renameSymbol(Document &doc, int symbolIndex, const std::string &name);
+std::string importDisplayName(const Document &doc, int importIndex);
+void renameImport(Document &doc, int importIndex, const std::string &libraryFile);
 int addImport(Document &doc, const std::string &libraryFile);
 void removeImport(Document &doc, int importIndex);
 

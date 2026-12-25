@@ -12,6 +12,7 @@ enum class Choice
 {
 	None,
 	New,
+	NewSwf,
 	Open,
 	OpenArchive,
 	Recent,

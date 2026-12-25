@@ -3,6 +3,7 @@
 enum Command
 {
 	Cmd_New = 1000,
+	Cmd_NewSwf,
 	Cmd_Open,
 	Cmd_OpenArchive,
 	Cmd_Close,

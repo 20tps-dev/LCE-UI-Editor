@@ -37,6 +37,7 @@ const float kPi = 3.14159265358979f;
 
 const wchar_t *kOpenFilter = L"UI documents (*.fui;*.swf;*.arc)\0*.fui;*.swf;*.arc\0FUI files (*.fui)\0*.fui\0SWF movies (*.swf)\0*.swf\0Archives (*.arc)\0*.arc\0All files (*.*)\0*.*\0";
 const wchar_t *kSaveFilter = L"FUI files (*.fui)\0*.fui\0SWF movies (*.swf)\0*.swf\0All files (*.*)\0*.*\0";
+const wchar_t *kSaveSwfFilter = L"SWF movies (*.swf)\0*.swf\0FUI files (*.fui)\0*.fui\0All files (*.*)\0*.*\0";
 const wchar_t *kArchiveFilter = L"Archives (*.arc)\0*.arc\0All files (*.*)\0*.*\0";
 const wchar_t *kImageFilter = L"Images (*.png;*.jpg;*.jpeg;*.bmp;*.tga;*.gif)\0*.png;*.jpg;*.jpeg;*.bmp;*.tga;*.gif\0All files (*.*)\0*.*\0";
 const wchar_t *kPngFilter = L"PNG image (*.png)\0*.png\0";
@@ -686,22 +687,24 @@ bool Editor::openArchive(const std::wstring &path)
 	}
 	std::vector<std::wstring> names;
 	std::vector<int> indices;
+	bool anySwf = false, anyOther = false;
 	for (int i = 0; i < (int)source->entries.size(); ++i)
 	{
 		if (fui::isDocumentExtension(narrow(extensionOf(widen(source->entries[i].name)))))
 		{
 			names.push_back(widen(source->entries[i].name));
 			indices.push_back(i);
+			(extensionOf(names.back()) == L"swf" ? anySwf : anyOther) = true;
 		}
 	}
 	if (names.empty())
 	{
-		dialogs::error(m_hwnd, L"\"" + fileNameOf(path) + L"\" does not contain any FUI files.");
+		dialogs::error(m_hwnd, L"\"" + fileNameOf(path) + L"\" does not contain any FUI or SWF files.");
 		return false;
 	}
 	setSetting(L"Editor", L"LastDirectory", directoryOf(path));
 	int pick = dialogs::pickEntry(m_hwnd, L"Open from Archive",
-		fileNameOf(path) + L" contains " + std::to_wstring(names.size()) + L" FUI files. Choose one to open:", names);
+		fileNameOf(path) + L" contains " + std::to_wstring(names.size()) + (anySwf && anyOther ? L" FUI and SWF files" : anySwf ? L" SWF files" : L" FUI files") + L". Choose one to open:", names);
 	if (pick < 0)
 		return false;
 	return openArchiveEntry(path, source->entries[indices[pick]].name);
@@ -830,6 +833,44 @@ void Editor::rememberLibrary(const std::wstring &name, const std::wstring &path)
 		setSetting(L"LibraryDirs", L"Dir" + std::to_wstring(i), i < (int)dirs.size() ? dirs[i] : std::wstring());
 }
 
+#ifdef __EMSCRIPTEN__
+namespace
+{
+
+// A web page cannot look in the folder a file came from, so the folder is asked for once per document.
+bool g_askedForFolder = false;
+
+std::wstring findInFolder(const std::wstring &folder, const std::wstring &name, int depth)
+{
+	std::wstring direct = folder + L"\\" + name;
+	if (fileExists(direct))
+		return direct;
+	if (depth <= 0)
+		return std::wstring();
+	std::vector<std::wstring> children;
+	WIN32_FIND_DATAW data;
+	HANDLE find = FindFirstFileW((folder + L"\\*").c_str(), &data);
+	if (find != INVALID_HANDLE_VALUE)
+	{
+		do
+		{
+			if ((data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && wcscmp(data.cFileName, L".") != 0 && wcscmp(data.cFileName, L"..") != 0)
+				children.push_back(folder + L"\\" + data.cFileName);
+		} while (FindNextFileW(find, &data));
+		FindClose(find);
+	}
+	for (const std::wstring &child : children)
+	{
+		std::wstring found = findInFolder(child, name, depth - 1);
+		if (!found.empty())
+			return found;
+	}
+	return std::wstring();
+}
+
+}
+#endif
+
 LocateResult Editor::locate(Document &doc, const std::string &name, const std::string &requestedBy, LibraryLocation &location)
 {
 	std::vector<std::string> names = libraryNames(name);
@@ -865,6 +906,9 @@ LocateResult Editor::locate(Document &doc, const std::string &name, const std::s
 	}
 
 	std::wstring wideName = widen(name);
+	const LibrarySet::Library *wanted = doc.libraries.find(name);
+	std::wstring shownName = wanted ? widen(doc.libraries.label(*wanted)) : wideName;
+	std::wstring shownRequester = widen(wanted ? doc.libraries.requesterLabel(*wanted) : requestedBy);
 	for (const std::wstring &dir : directories)
 	{
 		for (const std::string &candidate : names)
@@ -885,14 +929,44 @@ LocateResult Editor::locate(Document &doc, const std::string &name, const std::s
 		}
 	}
 
+#ifdef __EMSCRIPTEN__
+	if (!g_askedForFolder)
+	{
+		g_askedForFolder = true;
+		if (dialogs::ask(m_hwnd, L"\"" + shownName + L"\" was not found, and other libraries may be missing as well.\n\n"
+			L"A web page cannot look in the folder a file came from, so choose that folder once. The folder picker opens next to the file you chose, "
+			L"and the libraries in it are found automatically from then on.", MB_OKCANCEL | MB_ICONQUESTION) == IDOK)
+		{
+			std::wstring folder = dialogs::chooseFolder(m_hwnd, L"Choose the folder with your libraries");
+			if (!folder.empty())
+			{
+				std::vector<std::wstring> dirs = libraryDirectories();
+				dirs.erase(std::remove_if(dirs.begin(), dirs.end(), [&](const std::wstring &d) { return sameText(d, folder); }), dirs.end());
+				dirs.insert(dirs.begin(), folder);
+				for (int i = 0; i < kMaxLibraryDirectories; ++i)
+					setSetting(L"LibraryDirs", L"Dir" + std::to_wstring(i), i < (int)dirs.size() ? dirs[i] : std::wstring());
+				for (const std::string &candidate : names)
+				{
+					std::wstring found = findInFolder(folder, widen(candidate), 2);
+					if (!found.empty() && readLibraryFile(found, candidate, location))
+					{
+						rememberLibrary(wideName, found);
+						return LocateResult::Found;
+					}
+				}
+			}
+		}
+	}
+#endif
+
 	for (;;)
 	{
-		dialogs::MissingChoice choice = dialogs::missingLibrary(m_hwnd, wideName, widen(requestedBy));
+		dialogs::MissingChoice choice = dialogs::missingLibrary(m_hwnd, shownName, shownRequester);
 		if (choice == dialogs::MissingChoice::Skip)
 			return LocateResult::Skipped;
 		if (choice == dialogs::MissingChoice::SkipAll)
 			return LocateResult::SkipAll;
-		std::wstring path = dialogs::openFile(m_hwnd, (L"Locate " + wideName).c_str(), kOpenFilter,
+		std::wstring path = dialogs::openFile(m_hwnd, (L"Locate " + shownName).c_str(), kOpenFilter,
 			directories.empty() ? std::wstring() : directories.front());
 		if (path.empty())
 			continue;
@@ -901,19 +975,22 @@ LocateResult Editor::locate(Document &doc, const std::string &name, const std::s
 			rememberLibrary(wideName, path);
 			return LocateResult::Found;
 		}
-		dialogs::error(m_hwnd, extensionOf(path) == L"arc" ? L"\"" + fileNameOf(path) + L"\" does not contain " + wideName + L"."
+		dialogs::error(m_hwnd, extensionOf(path) == L"arc" ? L"\"" + fileNameOf(path) + L"\" does not contain " + shownName + L"."
 			: L"Could not read \"" + path + L"\".");
 	}
 }
 
 void Editor::reloadLibraries(Document &doc)
 {
+#ifdef __EMSCRIPTEN__
+	g_askedForFolder = false;
+#endif
 	stopPlayback();
 	doc.scene.reset();
 	if (doc.libraryItem.file && doc.libraryItem.file != &doc.file)
 		doc.selectLibraryItem(LibraryItem());
 	doc.libraries.clear();
-	doc.libraries.load(doc.file, doc.displayName(), [this, &doc](const std::string &name, const std::string &requestedBy, LibraryLocation &location) {
+	doc.libraries.load(doc.file, doc.displayName(), doc.format, [this, &doc](const std::string &name, const std::string &requestedBy, LibraryLocation &location) {
 		return locate(doc, name, requestedBy, location);
 	});
 	doc.rebuildScene();
@@ -924,11 +1001,11 @@ void Editor::reloadLibraries(Document &doc)
 		const LibrarySet::Library &library = doc.libraries.library(i);
 		std::wstring source = library.archivePath.empty() ? library.path : library.archivePath;
 		if (library.loaded)
-			log(L"  Library " + widen(library.name) + L" loaded from " + source + L".");
+			log(L"  Library " + widen(doc.libraries.label(library)) + L" loaded from " + source + L".");
 		else if (!library.error.empty())
-			log(L"  Library " + widen(library.name) + L" could not be parsed: " + widen(library.error));
+			log(L"  Library " + widen(doc.libraries.label(library)) + L" could not be parsed: " + widen(library.error));
 		else
-			log(L"  Library " + widen(library.name) + L" is missing (imported by " + widen(library.requestedBy) + L").");
+			log(L"  Library " + widen(doc.libraries.label(library)) + L" is missing (imported by " + widen(doc.libraries.requesterLabel(library)) + L").");
 	}
 	notify(Change_Library | Change_Content);
 }
@@ -937,16 +1014,20 @@ void Editor::locateLibrary(Document &doc, int libraryIndex)
 {
 	if (libraryIndex < 0 || libraryIndex >= doc.libraries.count())
 		return;
+#ifdef __EMSCRIPTEN__
+	g_askedForFolder = true;
+#endif
 	std::string name = doc.libraries.library(libraryIndex).name;
 	std::wstring wideName = widen(name);
-	std::wstring path = dialogs::openFile(m_hwnd, (L"Locate " + wideName).c_str(), kOpenFilter,
+	std::wstring shownName = widen(doc.libraries.label(doc.libraries.library(libraryIndex)));
+	std::wstring path = dialogs::openFile(m_hwnd, (L"Locate " + shownName).c_str(), kOpenFilter,
 		directoryOf(doc.fromArchive() ? doc.archivePath : doc.path));
 	if (path.empty())
 		return;
 	LibraryLocation location;
 	if (!readLibraryFile(path, name, location))
 	{
-		dialogs::error(m_hwnd, extensionOf(path) == L"arc" ? L"\"" + fileNameOf(path) + L"\" does not contain " + wideName + L"."
+		dialogs::error(m_hwnd, extensionOf(path) == L"arc" ? L"\"" + fileNameOf(path) + L"\" does not contain " + shownName + L"."
 			: L"Could not read \"" + path + L"\".");
 		return;
 	}
@@ -958,11 +1039,11 @@ void Editor::locateLibrary(Document &doc, int libraryIndex)
 	if (ok)
 	{
 		rememberLibrary(wideName, path);
-		log(L"Library " + wideName + L" located at " + path + L".");
+		log(L"Library " + widen(doc.libraries.label(doc.libraries.library(libraryIndex))) + L" located at " + path + L".");
 	}
 	else
 	{
-		dialogs::error(m_hwnd, L"\"" + fileNameOf(path) + L"\" is not a valid FUI file.\n\n" + widen(doc.libraries.library(libraryIndex).error));
+		dialogs::error(m_hwnd, L"\"" + fileNameOf(path) + L"\" is not a valid " + widen(fui::formatName(doc.libraries.library(libraryIndex).format)) + L".\n\n" + widen(doc.libraries.library(libraryIndex).error));
 	}
 	doc.rebuildScene();
 	m_renderer.trimCache();
@@ -987,7 +1068,7 @@ bool Editor::saveDocument(Document &doc, bool saveAs)
 			if (dot != std::wstring::npos && fui::isDocumentExtension(narrow(lower(suggested.substr(dot + 1)))))
 				suggested = suggested.substr(0, dot);
 			suggested += L"." + extension;
-			target = dialogs::saveFile(m_hwnd, L"Save As", kSaveFilter, suggested, extension.c_str());
+			target = dialogs::saveFile(m_hwnd, L"Save As", format == fui::SourceFormat::Swf ? kSaveSwfFilter : kSaveFilter, suggested, extension.c_str());
 			if (target.empty())
 				return false;
 			std::wstring chosen = lower(extensionOf(target));
@@ -1046,12 +1127,13 @@ bool Editor::saveDocument(Document &doc, bool saveAs)
 		addRecent(target);
 	}
 	doc.format = format;
+	doc.libraries.setRootFormat(format);
 
 	doc.original = data;
 	doc.dirty = false;
 	doc.history.push_back(SaveRecord{ time(nullptr), data.size(), target });
 	log(L"Saved " + widen(doc.displayName()) + L" (" + formatBytes(data.size()) + L").");
-	notify(Change_Document);
+	notify(Change_Document | Change_Library);
 	return true;
 }
 
@@ -1124,7 +1206,7 @@ bool Editor::closeAll()
 	return true;
 }
 
-void Editor::newDocument()
+void Editor::newDocument(bool swf)
 {
 	std::wstring name = L"Untitled-" + std::to_wstring(m_untitled + 1);
 	std::vector<dialogs::Field> values = {
@@ -1132,7 +1214,7 @@ void Editor::newDocument()
 		{ L"Height (px)", L"720", true },
 		{ L"Library name", name, false },
 	};
-	if (!dialogs::fields(m_hwnd, L"New Document", values))
+	if (!dialogs::fields(m_hwnd, swf ? L"New SWF Document" : L"New FUI Document", values))
 		return;
 	float width = (float)_wtof(values[0].value.c_str());
 	float height = (float)_wtof(values[1].value.c_str());
@@ -1147,6 +1229,8 @@ void Editor::newDocument()
 	stopPlayback();
 	std::unique_ptr<Document> doc(new Document());
 	doc->createNew(width, height, narrow(name) + ".swf");
+	if (swf)
+		doc->format = fui::SourceFormat::Swf;
 	doc->untitledName = narrow(name);
 	Document &created = *doc;
 	m_documents.push_back(std::move(doc));
@@ -1186,6 +1270,9 @@ void Editor::showWelcome()
 	{
 	case startpage::Choice::New:
 		command(Cmd_New);
+		break;
+	case startpage::Choice::NewSwf:
+		command(Cmd_NewSwf);
 		break;
 	case startpage::Choice::Open:
 		command(Cmd_Open);
@@ -1506,7 +1593,8 @@ HMENU Editor::buildMenu()
 	HMENU bar = CreateMenu();
 
 	HMENU file = popup(bar, L"&File");
-	appendItem(file, Cmd_New, L"&New...");
+	appendItem(file, Cmd_New, L"&New FUI Document...");
+	appendItem(file, Cmd_NewSwf, L"New &SWF Document...");
 	appendItem(file, Cmd_Open, L"&Open...");
 	appendItem(file, Cmd_OpenArchive, L"Open from &Archive...");
 	m_recentMenu = popup(file, L"Open &Recent");
@@ -1741,6 +1829,7 @@ bool Editor::enabled(int id) const
 	switch (id)
 	{
 	case Cmd_New:
+	case Cmd_NewSwf:
 	case Cmd_Open:
 	case Cmd_OpenArchive:
 	case Cmd_Exit:
@@ -1771,7 +1860,7 @@ bool Editor::enabled(int id) const
 	case Cmd_Revert:
 		return doc && doc->dirty && !doc->original.empty();
 	case Cmd_EditActionScript:
-		return doc && doc->file.swf != nullptr;
+		return doc && doc->format == fui::SourceFormat::Swf && doc->file.swf != nullptr;
 	case Cmd_Undo:
 		return doc && doc->canUndo();
 	case Cmd_Redo:
@@ -1943,6 +2032,9 @@ void Editor::command(int id)
 	{
 	case Cmd_New:
 		newDocument();
+		break;
+	case Cmd_NewSwf:
+		newDocument(true);
 		break;
 	case Cmd_Open:
 		openPath(dialogs::openFile(m_hwnd, L"Open", kOpenFilter, setting(L"Editor", L"LastDirectory")));
@@ -2377,7 +2469,8 @@ void Editor::command(int id)
 	case Cmd_AddImport:
 	{
 		std::wstring name;
-		if (!dialogs::input(m_hwnd, L"Add Library Import", L"Library file name (for example skinHD.fui):", name) || name.empty())
+		if (!dialogs::input(m_hwnd, L"Add Library Import",
+			doc->format == fui::SourceFormat::Swf ? L"Library file name (for example skinHD.swf):" : L"Library file name (for example skinHD.fui):", name) || name.empty())
 			break;
 		beginEdit();
 		edits::addImport(*doc, narrow(name));
@@ -2486,7 +2579,7 @@ void Editor::command(int id)
 		documentReport(*doc);
 		break;
 	case Cmd_EditActionScript:
-		if (doc->file.swf)
+		if (doc->format == fui::SourceFormat::Swf && doc->file.swf)
 			editActionScript(*doc);
 		break;
 	case Cmd_ReloadLibraries:
@@ -2502,7 +2595,7 @@ void Editor::command(int id)
 			const LibrarySet::Library &library = doc->libraries.library(i);
 			if (!library.loaded && first == 0)
 				first = i;
-			names.push_back(widen(library.name) + (library.loaded ? L"  — " + (library.archivePath.empty() ? library.path : library.archivePath) : L"  — missing"));
+			names.push_back(widen(doc->libraries.label(library)) + (library.loaded ? L"  — " + (library.archivePath.empty() ? library.path : library.archivePath) : L"  — missing"));
 		}
 		int pick = dialogs::pickEntry(m_hwnd, L"Locate Library", L"Choose the library to locate:", names, first);
 		if (pick >= 0)
@@ -2792,6 +2885,10 @@ void Editor::editActionScript(Document &doc)
 	std::wstring decompiler = scripts::findDecompiler(setting(L"Tools", L"FFDec"));
 	if (decompiler.empty())
 	{
+#ifdef __EMSCRIPTEN__
+		dialogs::error(m_hwnd, L"Editing ActionScript needs JPEXS Free Flash Decompiler, which a web page cannot start. Use the Windows version of the editor for this.");
+		return;
+#endif
 		if (dialogs::ask(m_hwnd, L"ActionScript is decompiled and compiled with JPEXS Free Flash Decompiler, which was not found.\n\n"
 			L"Locate ffdec-cli.exe in your JPEXS install folder?", MB_OKCANCEL | MB_ICONQUESTION) != IDOK)
 			return;
@@ -2959,11 +3056,11 @@ void Editor::validateReferences(Document &doc)
 		const LibrarySet::Library &library = doc.libraries.library(i);
 		if (library.loaded)
 		{
-			check(library.file, widen(library.name));
+			check(library.file, widen(doc.libraries.label(library)));
 		}
 		else
 		{
-			log(L"  Library " + widen(library.name) + L" is not loaded.");
+			log(L"  Library " + widen(doc.libraries.label(library)) + L" is not loaded.");
 			++problems;
 		}
 	}
@@ -2976,6 +3073,16 @@ void Editor::dumpHeader(Document &doc)
 	const fui::Header &h = doc.file.header;
 	wchar_t buffer[256];
 	log(L"Header of " + widen(doc.displayName()) + L":");
+	if (doc.format == fui::SourceFormat::Swf && doc.file.swf)
+	{
+		const fui::SwfSource &swf = *doc.file.swf;
+		swprintf(buffer, 256, L"  SWF version %d, %ls, %g fps, stage x %g..%g, y %g..%g", (int)swf.version,
+			swf.compression == 'F' ? L"uncompressed" : L"zlib-compressed", swf.frameRate / 256.0,
+			h.frameSize.minX, h.frameSize.maxX, h.frameSize.minY, h.frameSize.maxY);
+		log(buffer);
+		m_dock.showPanel(L"output");
+		return;
+	}
 	swprintf(buffer, 256, L"  version %u, signature \"%.3S\", %s, unknown 0x%08X, content size %u", h.version, h.signature,
 		doc.file.bigEndian ? L"big-endian" : L"little-endian", h.unknown, h.contentSize);
 	log(buffer);
@@ -3012,7 +3119,7 @@ void Editor::documentReport(Document &doc)
 	log(L"  " + std::to_wstring(file.references.size()) + L" references, " + std::to_wstring(file.importAssets.size()) + L" imports, " +
 		std::to_wstring(doc.libraries.count() - doc.libraries.missingCount()) + L" of " + std::to_wstring(doc.libraries.count()) + L" libraries loaded");
 	for (int i = 0; i < (int)file.importAssets.size(); ++i)
-		log(L"    imports " + widen(fui::fixedString(file.importAssets[i].name)));
+		log(L"    imports " + widen(edits::importDisplayName(doc, i)));
 	m_dock.showPanel(L"output");
 }
 
@@ -3036,7 +3143,7 @@ void Editor::findSymbol(Document &doc)
 	for (int i = 0; i < doc.libraries.count(); ++i)
 	{
 		if (doc.libraries.library(i).loaded)
-			add(doc.libraries.library(i).file, widen(doc.libraries.library(i).name));
+			add(doc.libraries.library(i).file, widen(doc.libraries.label(doc.libraries.library(i))));
 	}
 	int pick = dialogs::pickEntry(m_hwnd, L"Find Symbol", L"Symbols in this document and its libraries:", names);
 	if (pick < 0)
@@ -3055,8 +3162,10 @@ void Editor::documentSettings(Document &doc)
 		{ L"Stage left (px)", number(header.frameSize.minX), true },
 		{ L"Stage top (px)", number(header.frameSize.minY), true },
 		{ L"Preview frame rate (fps)", number(m_frameRate), true },
-		{ L"SWF file name", widen(fui::fixedString(header.swfFileName)), false },
 	};
+	bool isFui = doc.format == fui::SourceFormat::Fui;
+	if (isFui)
+		values.push_back({ L"Source SWF name", widen(fui::fixedString(header.swfFileName)), false });
 	if (!dialogs::fields(m_hwnd, L"Document Settings", values))
 		return;
 	float width = (float)_wtof(values[0].value.c_str());
@@ -3070,7 +3179,7 @@ void Editor::documentSettings(Document &doc)
 	fui::Rect size = { (float)_wtof(values[2].value.c_str()), 0.0f, (float)_wtof(values[3].value.c_str()), 0.0f };
 	size.maxX = size.minX + width;
 	size.maxY = size.minY + height;
-	std::string swfName = narrow(values[5].value);
+	std::string swfName = isFui ? narrow(values[5].value) : fui::fixedString(header.swfFileName);
 	if (memcmp(&size, &header.frameSize, sizeof(size)) == 0 && swfName == fui::fixedString(header.swfFileName))
 		return;
 	beginEdit();
@@ -3242,6 +3351,12 @@ LRESULT Editor::handle(UINT message, WPARAM wParam, LPARAM lParam)
 			saveSettings();
 			DestroyWindow(m_hwnd);
 		}
+		return 0;
+	case WM_QUERYENDSESSION:
+		return std::none_of(m_documents.begin(), m_documents.end(), [](const std::unique_ptr<Document> &d) { return d->dirty; });
+	case WM_ENDSESSION:
+		if (wParam)
+			saveSettings();
 		return 0;
 	case WM_DESTROY:
 		PostQuitMessage(0);

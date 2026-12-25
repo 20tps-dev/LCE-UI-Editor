@@ -37,6 +37,29 @@ The output is in `build\Release`:
 | `fuicheck.exe` | Checks that FUI files load and save back byte for byte |
 | `fmtcheck.exe` | Checks conversion between the supported formats |
 
+## Web version
+
+The same source also builds to WebAssembly. `web/shim` implements the parts of Win32, GDI and GDI+ the editor uses, and draws them to a canvas, so there is no second code base to keep in step.
+
+You need Python 3 and [Emscripten](https://emscripten.org/docs/getting_started/downloads.html) with `em++` on the path.
+
+```powershell
+python web/build.py
+```
+
+```powershell
+python web/serve.py
+```
+
+Then open `http://localhost:8123/`. The output in `web/dist` is a set of static files that any web server can host. Everything runs in the page: files are never uploaded.
+
+- **Browser.** It needs WebAssembly JavaScript Promise Integration, so a current Chrome, Edge or other Chromium browser. The page says so if the feature is missing.
+- **Opening.** Pick the skin libraries together with the movie, or drop the whole folder on the page, so that imports are found. A page cannot look in the folder of a single file, so when a library is missing the editor asks once for the folder that holds your libraries and searches it from then on. Chrome and Edge remember the folder between visits (they may ask permission again); Firefox keeps it until the page is closed.
+- **Saving.** Files opened through the picker or by dropping are saved in place, after the browser asks once. Over plain HTTP on another computer, or where the browser has no file access, saving downloads the file instead.
+- **ActionScript.** Editing it needs JPEXS, which a page cannot start. Use the Windows version for that.
+- **Shortcuts.** Browsers keep Ctrl+N, Ctrl+T and Ctrl+W for themselves in a normal tab. Install the page as an app, or use the menus.
+- **Fonts.** Text uses Segoe UI and Consolas from the visitor's computer. Game fonts in `res/fonts` are built in, as in the Windows version.
+
 ## Optional extras
 
 **Game fonts.** The game's fonts are not included here. If you have `Mojangles.ttf`, `Mojangles7.ttf` and `Mojangles11.ttf`, put them in `res\fonts` and run the first command again. Without them, text is drawn in Arial.

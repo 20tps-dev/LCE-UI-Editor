@@ -93,6 +93,10 @@ enum class Glyph
 	Bucket,
 	Eraser,
 	Swap,
+	Scene,
+	Archive,
+	Help,
+	Info,
 };
 
 void initialize();

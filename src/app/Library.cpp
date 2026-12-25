@@ -1,6 +1,4 @@
 #include "Library.h"
-#include "../fui/Formats.h"
-
 #include <cstring>
 
 namespace
@@ -24,7 +22,8 @@ bool LibrarySet::parse(Library &library, const LibraryLocation &location)
 	library.path = location.path;
 	library.archivePath = location.archivePath;
 	library.error.clear();
-	library.loaded = fui::loadDocument(location.data, library.name, fui::detectFormat(library.name, location.data), library.file, &library.error);
+	library.format = fui::detectFormat(library.name, location.data);
+	library.loaded = fui::loadDocument(location.data, library.name, library.format, library.file, &library.error);
 	return library.loaded;
 }
 
@@ -67,8 +66,10 @@ void LibrarySet::linkImports(const fui::File &file, const std::string &fileName,
 	m_imports[&file] = imports;
 }
 
-void LibrarySet::load(const fui::File &root, const std::string &rootName, const Locator &locator)
+void LibrarySet::load(const fui::File &root, const std::string &rootName, fui::SourceFormat rootFormat, const Locator &locator)
 {
+	m_rootName = rootName;
+	m_rootFormat = rootFormat;
 	bool skipAll = false;
 	linkImports(root, rootName, locator, skipAll);
 }
@@ -105,6 +106,41 @@ int LibrarySet::missingCount() const
 			++missing;
 	}
 	return missing;
+}
+
+const LibrarySet::Library *LibrarySet::find(const std::string &name) const
+{
+	for (const auto &library : m_libraries)
+	{
+		if (sameName(library->name, name))
+			return library.get();
+	}
+	return nullptr;
+}
+
+std::string LibrarySet::label(const Library &library) const
+{
+	fui::SourceFormat format = library.format;
+	if (!library.loaded)
+	{
+		const Library *requester = sameName(library.requestedBy, m_rootName) ? nullptr : find(library.requestedBy);
+		format = requester ? requester->format : m_rootFormat;
+	}
+	return fui::withFormatExtension(library.name, format);
+}
+
+std::string LibrarySet::requesterLabel(const Library &library) const
+{
+	const Library *requester = sameName(library.requestedBy, m_rootName) ? nullptr : find(library.requestedBy);
+	return requester ? label(*requester) : library.requestedBy;
+}
+
+std::string LibrarySet::importLabel(const fui::File *file, int importIndex) const
+{
+	auto it = m_imports.find(file);
+	if (it != m_imports.end() && importIndex >= 0 && importIndex < (int)it->second.size() && it->second[importIndex] >= 0)
+		return label(*m_libraries[it->second[importIndex]]);
+	return file ? file->importLibraryFile(importIndex) : std::string();
 }
 
 std::vector<int> LibrarySet::importsOf(const fui::File *file) const

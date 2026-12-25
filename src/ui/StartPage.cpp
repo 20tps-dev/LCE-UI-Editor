@@ -4,7 +4,6 @@
 #include "Tooltip.h"
 #include "resource.h"
 
-#include <shellapi.h>
 #include <windowsx.h>
 
 #include <algorithm>
@@ -49,7 +48,6 @@ struct State
 	HWND hwnd;
 	std::vector<Entry> entries;
 	std::vector<Heading> headings;
-	HICON icons[5];
 	HFONT title;
 	HFONT heading;
 	int hot;
@@ -120,6 +118,7 @@ void build(State &state, const RECT &client, const std::vector<std::wstring> &re
 	y = top;
 	column(second, secondRight, L"Create New", y);
 	add(second, secondRight, y, L"FUI Document", L"Create a new, empty FUI document (Ctrl+N)", Icon::Document, Choice::New);
+	add(second, secondRight, y, L"SWF Document", L"Create a new, empty SWF document", Icon::Swf, Choice::NewSwf);
 
 	y = top;
 	column(third, thirdRight, L"Open", y);
@@ -131,7 +130,7 @@ void build(State &state, const RECT &client, const std::vector<std::wstring> &re
 	add(third, thirdRight, y, L"About LCE UI Editor", L"Version and credits", Icon::Info, Choice::About);
 }
 
-void drawIcon(State &state, HDC hdc, Icon icon, const RECT &rect)
+void drawIcon(HDC hdc, Icon icon, const RECT &rect)
 {
 	int size = theme::scale(16);
 	RECT box = { rect.left, rect.top + (rect.bottom - rect.top - size) / 2, rect.left + size, rect.top + (rect.bottom - rect.top - size) / 2 + size };
@@ -140,9 +139,8 @@ void drawIcon(State &state, HDC hdc, Icon icon, const RECT &rect)
 		theme::picture(hdc, icon == Icon::Swf ? IDR_SWF : IDR_DOCUMENT, box);
 		return;
 	}
-	HICON handle = state.icons[(int)icon];
-	if (handle)
-		DrawIconEx(hdc, box.left, box.top, handle, size, size, 0, nullptr, DI_NORMAL);
+	theme::glyph(hdc, icon == Icon::Folder ? theme::Glyph::Folder : icon == Icon::Archive ? theme::Glyph::Archive : icon == Icon::Help ? theme::Glyph::Help : theme::Glyph::Info,
+		box, theme::Text);
 }
 
 void paint(State &state, HDC hdc, const RECT &client)
@@ -187,7 +185,7 @@ void paint(State &state, HDC hdc, const RECT &client)
 			theme::frame(hdc, entry.rect, RGB(150, 182, 226));
 		}
 		RECT icon = { entry.rect.left + theme::scale(4), entry.rect.top, entry.rect.left + theme::scale(20), entry.rect.bottom };
-		drawIcon(state, hdc, entry.icon, icon);
+		drawIcon(hdc, entry.icon, icon);
 		RECT label = { icon.right + theme::scale(6), entry.rect.top, entry.rect.right - theme::scale(4), entry.rect.bottom };
 		COLORREF color = hot ? theme::HotText : RGB(34, 34, 34);
 		theme::text(hdc, entry.text, label, color, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS, theme::uiFont());
@@ -249,6 +247,11 @@ LRESULT CALLBACK windowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPara
 		return DefWindowProcW(hwnd, message, wParam, lParam);
 	switch (message)
 	{
+	case WM_DROPFILES:
+		// The editor opens the files once this page is out of the way.
+		PostMessageW(GetWindow(hwnd, GW_OWNER), WM_DROPFILES, wParam, 0);
+		SendMessageW(hwnd, WM_CLOSE, 0, 0);
+		return 0;
 	case WM_ERASEBKGND:
 		return 1;
 	case WM_PAINT:
@@ -371,12 +374,6 @@ Choice show(HWND owner, const std::vector<std::wstring> &recent, bool &dontShow,
 		CLEARTYPE_QUALITY, DEFAULT_PITCH, L"Segoe UI Light");
 	state.heading = CreateFontW(-theme::scale(15), 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
 		CLEARTYPE_QUALITY, DEFAULT_PITCH, L"Segoe UI");
-	const SHSTOCKICONID stock[5] = { SIID_DOCNOASSOC, SIID_FOLDEROPEN, SIID_ZIPFILE, SIID_HELP, SIID_INFO };
-	for (int i = 0; i < 5; ++i)
-	{
-		SHSTOCKICONINFO info = { sizeof(info) };
-		state.icons[i] = SUCCEEDED(SHGetStockIconInfo(stock[i], SHGSI_ICON | SHGSI_SMALLICON, &info)) ? info.hIcon : nullptr;
-	}
 
 	int width = theme::scale(720);
 	int height = theme::scale(470);
@@ -392,7 +389,7 @@ Choice show(HWND owner, const std::vector<std::wstring> &recent, bool &dontShow,
 	g_state = &state;
 	RECT client = { 0, 0, width, height };
 	build(state, client, recent);
-	state.hwnd = CreateWindowExW(0, kStartClass, L"Welcome to LCE UI Editor", WS_POPUP | WS_CLIPCHILDREN, x, y, width, height, owner, nullptr,
+	state.hwnd = CreateWindowExW(WS_EX_ACCEPTFILES, kStartClass, L"Welcome to LCE UI Editor", WS_POPUP | WS_CLIPCHILDREN, x, y, width, height, owner, nullptr,
 		GetModuleHandleW(nullptr), nullptr);
 	if (state.hwnd)
 	{
@@ -423,11 +420,6 @@ Choice show(HWND owner, const std::vector<std::wstring> &recent, bool &dontShow,
 			PostQuitMessage((int)msg.wParam);
 	}
 	g_state = nullptr;
-	for (HICON icon : state.icons)
-	{
-		if (icon)
-			DestroyIcon(icon);
-	}
 	DeleteObject(state.title);
 	DeleteObject(state.heading);
 	dontShow = state.dontShow;

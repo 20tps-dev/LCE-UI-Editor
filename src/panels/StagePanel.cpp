@@ -437,7 +437,7 @@ void StagePanel::paintBar(HDC hdc)
 	{
 		RECT crumb = m_crumbs[level];
 		RECT icon = { crumb.left, crumb.top, crumb.left + theme::scale(18), crumb.bottom };
-		theme::glyph(hdc, level == 0 ? theme::Glyph::Layer : theme::Glyph::Timeline, icon, theme::Text);
+		theme::glyph(hdc, level == 0 ? theme::Glyph::Scene : theme::Glyph::Timeline, icon, theme::Text);
 		RECT label = crumb;
 		label.left += theme::scale(20);
 		bool last = level == (int)m_crumbs.size() - 1;
@@ -486,7 +486,7 @@ void StagePanel::paintCanvas(HDC hdc)
 	if (!doc)
 	{
 		theme::fill(hdc, canvas, theme::Pasteboard);
-		theme::text(hdc, L"Open a FUI file (Ctrl+O) or an archive (Ctrl+Shift+O) to begin.", canvas, theme::TextDim,
+		theme::text(hdc, L"Open a FUI or SWF file (Ctrl+O) or an archive (Ctrl+Shift+O) to begin.", canvas, theme::TextDim,
 			DT_CENTER | DT_VCENTER | DT_SINGLELINE);
 		return;
 	}

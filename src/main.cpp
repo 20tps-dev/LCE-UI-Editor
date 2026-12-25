@@ -28,7 +28,9 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show)
 	ULONG_PTR token = 0;
 	Gdiplus::GdiplusStartup(&token, &startup, nullptr);
 	theme::initialize();
+#ifndef __EMSCRIPTEN__
 	splash::show();
+#endif
 
 	int result = 1;
 	{

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LCE UI Editor</title>
+<link rel="icon" href="app.ico">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+	html, body { margin: 0; height: 100%; overflow: hidden; background: #282828; color: #e8e8e8; font: 14px "Segoe UI", "Open Sans", sans-serif; }
+	canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; outline: none; touch-action: none; display: block; }
+	#keys { position: absolute; left: 50%; top: 50%; width: 1px; height: 1px; padding: 0; border: 0; outline: none; opacity: 0; resize: none; }
+	#message { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; gap: 14px; }
+	#message[hidden] { display: none; }
+	#message p { margin: 0; max-width: 520px; line-height: 1.5; }
+	button { font: inherit; color: #fff; background: #337ad6; border: 0; border-radius: 4px; padding: 7px 18px; cursor: pointer; }
+	button:hover { background: #4a8de4; }
+</style>
+</head>
+<body>
+<textarea id="keys" aria-label="LCE UI Editor" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
+<canvas id="screen"></canvas>
+<div id="message" role="status"><p id="text">Loading&hellip;</p><button id="again" hidden>Open again</button></div>
+<script src="host.js"></script>
+</body>
+</html>

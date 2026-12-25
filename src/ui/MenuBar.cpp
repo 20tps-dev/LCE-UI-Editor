@@ -131,7 +131,11 @@ RECT MenuBar::searchRect() const
 	GetClientRect(m_hwnd, &client);
 	int width = theme::scale(170);
 	int inset = theme::scale(7);
+#ifdef __EMSCRIPTEN__
+	int right = captionRect(1).left - theme::scale(10);
+#else
 	int right = captionRect(0).left - theme::scale(10);
+#endif
 	return { right - width, inset, right, client.bottom - inset };
 }
 
@@ -140,13 +144,21 @@ RECT MenuBar::captionRect(int index) const
 	RECT client;
 	GetClientRect(m_hwnd, &client);
 	int width = theme::scale(40);
+#ifdef __EMSCRIPTEN__
+	int right = client.right;
+#else
 	int right = client.right - (2 - index) * width;
+#endif
 	return { right - width, 0, right, theme::scale(26) };
 }
 
 int MenuBar::captionAt(POINT point) const
 {
+#ifdef __EMSCRIPTEN__
+	for (int i = 1; i < 2; ++i)
+#else
 	for (int i = 0; i < 3; ++i)
+#endif
 	{
 		RECT rect = captionRect(i);
 		if (PtInRect(&rect, point))
@@ -218,8 +230,13 @@ void MenuBar::paint(HDC hdc, const RECT &client)
 	RECT icon = { box.left + theme::scale(2), box.top, box.left + theme::scale(18), box.bottom };
 	theme::glyph(hdc, theme::Glyph::Search, icon, theme::TextDim);
 
+#ifdef __EMSCRIPTEN__
+	bool zoomed = IsFullscreen() != FALSE;
+	for (int i = 1; i < 2; ++i)
+#else
 	bool zoomed = IsZoomed(GetParent(m_hwnd)) != FALSE;
 	for (int i = 0; i < 3; ++i)
+#endif
 	{
 		RECT button = captionRect(i);
 		bool pressed = i == m_captionPressed && i == m_captionHot;
@@ -311,6 +328,11 @@ void MenuBar::track(int index, bool keyboard)
 	GetCursorPos(&cursor);
 	ScreenToClient(m_hwnd, &cursor);
 	m_hot = itemAt(cursor);
+	if (m_hot >= 0)
+	{
+		TRACKMOUSEEVENT tme = { sizeof(tme), TME_LEAVE, m_hwnd, 0 };
+		TrackMouseEvent(&tme);
+	}
 	InvalidateRect(m_hwnd, nullptr, FALSE);
 	if (command)
 		SendMessageW(GetParent(m_hwnd), WM_COMMAND, MAKEWPARAM(command, 0), 0);
@@ -423,7 +445,11 @@ LRESULT MenuBar::handle(UINT message, WPARAM wParam, LPARAM lParam)
 		int captionHot = captionAt(point);
 		static const wchar_t *kCaptionTips[] = { L"Minimize", L"Maximize", L"Close" };
 		if (captionHot >= 0)
+#ifdef __EMSCRIPTEN__
+			tooltip::hover(m_hwnd, IsFullscreen() ? L"Exit Full Screen" : L"Full Screen");
+#else
 			tooltip::hover(m_hwnd, captionHot == 1 && IsZoomed(GetParent(m_hwnd)) ? L"Restore Down" : kCaptionTips[captionHot]);
+#endif
 		else if (workspaceHot)
 			tooltip::hover(m_hwnd, L"Workspace: " + m_workspace);
 		else
@@ -491,7 +517,11 @@ LRESULT MenuBar::handle(UINT message, WPARAM wParam, LPARAM lParam)
 				HWND parent = GetParent(m_hwnd);
 				WPARAM command = caption == 0 ? SC_MINIMIZE : caption == 2 ? SC_CLOSE : IsZoomed(parent) ? SC_RESTORE : SC_MAXIMIZE;
 				m_captionHot = -1;
+#ifdef __EMSCRIPTEN__
+				ToggleFullscreen();
+#else
 				PostMessageW(parent, WM_SYSCOMMAND, command, 0);
+#endif
 			}
 		}
 		return 0;

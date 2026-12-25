@@ -1,4 +1,5 @@
 build/
+web/dist/
 out/
 bin/
 obj/

@@ -192,16 +192,16 @@ private:
 			{
 				Row row;
 				row.kind = Row::Kind::Missing;
-				row.name = widen(library.name);
+				row.name = widen(doc->libraries.label(library));
 				row.type = L"Missing";
-				row.info = library.error.empty() ? L"Requested by " + widen(library.requestedBy) : widen(library.error);
+				row.info = library.error.empty() ? L"Requested by " + widen(doc->libraries.requesterLabel(library)) : widen(library.error);
 				row.icon = theme::Glyph::Close;
 				row.library = i;
 				row.key = key;
 				m_rows.push_back(row);
 				continue;
 			}
-			addFile(*doc, library.file, widen(library.name), key, i, false, filter);
+			addFile(*doc, library.file, widen(doc->libraries.label(library)), key, i, false, filter);
 		}
 		clampScroll();
 	}
@@ -324,7 +324,7 @@ private:
 		{
 			const fui::Reference &reference = file.references[index];
 			fui::ObjectRef target = doc.libraries.resolveReference(&file, index);
-			std::wstring where = widen(file.importLibraryFile(reference.fileIndex));
+			std::wstring where = widen(doc.libraries.importLabel(&file, reference.fileIndex));
 			return (target.valid() ? L"" : L"Missing: ") + where;
 		}
 		default:

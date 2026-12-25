@@ -65,6 +65,14 @@ const char *formatName(SourceFormat format)
 	}
 }
 
+std::string withFormatExtension(const std::string &name, SourceFormat format)
+{
+	std::string out = name;
+	if (isDocumentExtension(lowerExtension(name)))
+		out.resize(out.find_last_of('.'));
+	return out + "." + formatExtension(format);
+}
+
 bool isDocumentExtension(const std::string &extension)
 {
 	std::string ext = extension;

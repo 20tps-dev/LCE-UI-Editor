@@ -102,7 +102,7 @@ public:
 	bool openArchiveEntry(const std::wstring &archivePath, const std::string &entry);
 	bool saveDocument(Document &doc, bool saveAs);
 	bool closeDocument(int index);
-	void newDocument();
+	void newDocument(bool swf = false);
 
 	void reloadLibraries(Document &doc);
 	void locateLibrary(Document &doc, int libraryIndex);

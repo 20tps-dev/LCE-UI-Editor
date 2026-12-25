@@ -71,7 +71,7 @@ private:
 		{
 			const LibrarySet::Library &library = libraries.library(i);
 			row();
-			label(widen(library.name), availableWidth() - theme::scale(70), library.loaded ? theme::Text : RGB(220, 70, 60), theme::boldFont());
+			label(widen(libraries.label(library)), availableWidth() - theme::scale(70), library.loaded ? theme::Text : RGB(220, 70, 60), theme::boldFont());
 			button(L"Locate...", [&doc, i]() { app().locateLibrary(doc, i); }, theme::scale(64));
 			row();
 			std::wstring status;
@@ -83,7 +83,7 @@ private:
 			if (!library.requestedBy.empty())
 			{
 				row();
-				label(L"Requested by " + widen(library.requestedBy), 0, theme::TextDim, theme::smallFont());
+				label(L"Requested by " + widen(libraries.requesterLabel(library)), 0, theme::TextDim, theme::smallFont());
 			}
 		}
 		row();
@@ -99,11 +99,11 @@ private:
 		for (int i = 0; i < (int)doc.file.importAssets.size(); ++i)
 		{
 			row();
-			std::wstring name = widen(fui::fixedString(doc.file.importAssets[i].name));
-			text(L"", name, [&doc, i](const std::wstring &value) {
-				if (value.empty())
+			std::wstring name = widen(edits::importDisplayName(doc, i));
+			text(L"", name, [&doc, i, name](const std::wstring &value) {
+				if (value.empty() || value == name)
 					return;
-				fui::setFixedString(doc.file.importAssets[i].name, narrow(value));
+				edits::renameImport(doc, i, narrow(value));
 				app().edited(Change_Library);
 				app().reloadLibraries(doc);
 			}, availableWidth() - theme::scale(70));

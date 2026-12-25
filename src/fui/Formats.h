@@ -19,6 +19,7 @@ enum class SourceFormat
 SourceFormat detectFormat(const std::string &name, const std::vector<uint8_t> &data);
 const char *formatExtension(SourceFormat format);
 const char *formatName(SourceFormat format);
+std::string withFormatExtension(const std::string &name, SourceFormat format);
 bool isDocumentExtension(const std::string &extension);
 
 bool loadDocument(const std::vector<uint8_t> &data, const std::string &name, SourceFormat format, File &out, std::string *error);
