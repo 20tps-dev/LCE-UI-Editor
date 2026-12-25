@@ -31,7 +31,7 @@ void paint(HDC hdc, const RECT &client)
 	RECT formats = { title.left, title.bottom, title.right, title.bottom + theme::scale(20) };
 	theme::text(hdc, L"Supports FUI and SWF", formats, RGB(176, 182, 200), DT_LEFT | DT_TOP | DT_SINGLELINE, theme::uiFont());
 	RECT credit = { title.left, formats.bottom, title.right, formats.bottom + theme::scale(20) };
-	theme::text(hdc, L"Version 1.0 by ByteBukkit", credit, RGB(176, 182, 200), DT_LEFT | DT_TOP | DT_SINGLELINE, theme::uiFont());
+	theme::text(hdc, L"Version 1.1 by ByteBukkit", credit, RGB(176, 182, 200), DT_LEFT | DT_TOP | DT_SINGLELINE, theme::uiFont());
 }
 
 LRESULT CALLBACK windowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)

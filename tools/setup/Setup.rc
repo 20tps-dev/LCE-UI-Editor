@@ -12,7 +12,7 @@ CAPTION "LCE UI Editor Setup"
 FONT 8, "MS Shell Dlg", 0, 0, 0x1
 BEGIN
 	LTEXT "Welcome to the LCE UI Editor Setup Wizard", IDC_TITLE, 115, 8, 195, 26
-	LTEXT "This wizard will install LCE UI Editor 1.0 on your computer.\n\nLCE UI Editor edits FUI and SWF files, including those inside .arc archives.\n\nCreated by ByteBukkit.\n\nClick Next to continue.", -1, 115, 42, 195, 140
+	LTEXT "This wizard will install LCE UI Editor 1.1 on your computer.\n\nLCE UI Editor edits FUI and SWF files, including those inside .arc archives.\n\nCreated by ByteBukkit.\n\nClick Next to continue.", -1, 115, 42, 195, 140
 END
 
 IDD_DESTINATION DIALOGEX 0, 0, 317, 143
@@ -62,8 +62,8 @@ BEGIN
 END
 
 VS_VERSION_INFO VERSIONINFO
-FILEVERSION 1,0,0,0
-PRODUCTVERSION 1,0,0,0
+FILEVERSION 1,1,0,0
+PRODUCTVERSION 1,1,0,0
 FILEOS VOS_NT_WINDOWS32
 FILETYPE VFT_APP
 BEGIN
@@ -73,9 +73,9 @@ BEGIN
 		BEGIN
 			VALUE "CompanyName", "ByteBukkit"
 			VALUE "FileDescription", "LCE UI Editor Setup"
-			VALUE "FileVersion", "1.0.0.0"
+			VALUE "FileVersion", "1.1.0.0"
 			VALUE "ProductName", "LCE UI Editor"
-			VALUE "ProductVersion", "1.0.0.0"
+			VALUE "ProductVersion", "1.1.0.0"
 			VALUE "OriginalFilename", "Setup.exe"
 		END
 	END

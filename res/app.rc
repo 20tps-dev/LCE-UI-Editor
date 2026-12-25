@@ -16,8 +16,8 @@ IDR_FONT_MOJANGLES7 RCDATA "fonts/Mojangles7.ttf"
 #endif
 
 VS_VERSION_INFO VERSIONINFO
-FILEVERSION 1,0,0,0
-PRODUCTVERSION 1,0,0,0
+FILEVERSION 1,1,0,0
+PRODUCTVERSION 1,1,0,0
 FILEOS VOS_NT_WINDOWS32
 FILETYPE VFT_APP
 BEGIN
@@ -27,10 +27,10 @@ BEGIN
 		BEGIN
 			VALUE "CompanyName", "ByteBukkit"
 			VALUE "FileDescription", "LCE UI Editor"
-			VALUE "FileVersion", "1.0.0.0"
+			VALUE "FileVersion", "1.1.0.0"
 			VALUE "LegalCopyright", "Copyright (c) 2026 ByteBukkit"
 			VALUE "ProductName", "LCE UI Editor"
-			VALUE "ProductVersion", "1.0.0.0"
+			VALUE "ProductVersion", "1.1.0.0"
 			VALUE "OriginalFilename", "LCEUIEditor.exe"
 		END
 	END

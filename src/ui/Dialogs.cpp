@@ -545,7 +545,7 @@ void manageWorkspaces(HWND owner, std::vector<std::wstring> &names,
 void about(HWND owner)
 {
 	Template dialog(L"About LCE UI Editor", 230, 108);
-	dialog.add(ClassStatic, SS_LEFT, 10, 10, 210, 10, 0xffff, L"LCE UI Editor 1.0");
+	dialog.add(ClassStatic, SS_LEFT, 10, 10, 210, 10, 0xffff, L"LCE UI Editor 1.1");
 	dialog.add(ClassStatic, SS_LEFT, 10, 22, 210, 10, 0xffff, L"Created by ByteBukkit");
 	dialog.add(ClassStatic, SS_LEFT, 10, 38, 210, 44, 0xffff,
 		L"Editor for FUI and SWF files used by Minecraft: Legacy Console Edition. "

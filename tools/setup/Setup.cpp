@@ -120,7 +120,7 @@ HBITMAP watermark()
 	Gdiplus::SolidBrush white(Gdiplus::Color(255, 240, 242, 246));
 	Gdiplus::SolidBrush blue(Gdiplus::Color(255, 140, 180, 230));
 	graphics.DrawString(L"LCE UI Editor", -1, &title, Gdiplus::RectF(0.0f, 170.0f, (float)width, 28.0f), &center, &white);
-	graphics.DrawString(L"Version 1.0", -1, &subtitle, Gdiplus::RectF(0.0f, 198.0f, (float)width, 18.0f), &center, &blue);
+	graphics.DrawString(L"Version 1.1", -1, &subtitle, Gdiplus::RectF(0.0f, 198.0f, (float)width, 18.0f), &center, &blue);
 	HBITMAP out = nullptr;
 	canvas.GetHBITMAP(Gdiplus::Color(255, 0, 0, 0), &out);
 	return out;
@@ -289,7 +289,7 @@ bool install(HWND page)
 	log(page, L"Registering uninstall information", 88);
 	std::wstring key = kUninstallKey;
 	setValue(HKEY_CURRENT_USER, key, L"DisplayName", L"LCE UI Editor");
-	setValue(HKEY_CURRENT_USER, key, L"DisplayVersion", L"1.0");
+	setValue(HKEY_CURRENT_USER, key, L"DisplayVersion", L"1.1");
 	setValue(HKEY_CURRENT_USER, key, L"DisplayIcon", L"\"" + exe + L"\",0");
 	setValue(HKEY_CURRENT_USER, key, L"InstallLocation", folder);
 	setValue(HKEY_CURRENT_USER, key, L"UninstallString", L"\"" + uninstaller + L"\" /uninstall");
