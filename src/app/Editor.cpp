@@ -1241,6 +1241,9 @@ void Editor::newDocument(bool swf)
 
 void Editor::addRecent(const std::wstring &path)
 {
+#ifdef __EMSCRIPTEN__
+	return;
+#endif
 	std::vector<std::wstring> files = recentFiles();
 	files.erase(std::remove_if(files.begin(), files.end(), [&](const std::wstring &f) { return sameText(f, path); }), files.end());
 	files.insert(files.begin(), path);
@@ -1251,6 +1254,9 @@ void Editor::addRecent(const std::wstring &path)
 std::vector<std::wstring> Editor::recentFiles() const
 {
 	std::vector<std::wstring> files;
+#ifdef __EMSCRIPTEN__
+	return files;
+#endif
 	for (int i = 0; i < kMaxRecent; ++i)
 	{
 		std::wstring file = setting(L"Recent", L"File" + std::to_wstring(i));
@@ -1597,7 +1603,9 @@ HMENU Editor::buildMenu()
 	appendItem(file, Cmd_NewSwf, L"New &SWF Document...");
 	appendItem(file, Cmd_Open, L"&Open...");
 	appendItem(file, Cmd_OpenArchive, L"Open from &Archive...");
+#ifndef __EMSCRIPTEN__
 	m_recentMenu = popup(file, L"Open &Recent");
+#endif
 	separator(file);
 	appendItem(file, Cmd_Close, L"&Close");
 	appendItem(file, Cmd_CloseAll, L"Close A&ll");

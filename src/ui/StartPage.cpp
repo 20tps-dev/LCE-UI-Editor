@@ -106,6 +106,11 @@ void build(State &state, const RECT &client, const std::vector<std::wstring> &re
 	int thirdRight = client.right - first;
 
 	int y = top;
+#ifdef __EMSCRIPTEN__
+	column(first, firstRight, L"Open", y);
+	add(first, firstRight, y, L"FUI or SWF File...", L"Open a .fui or .swf movie from disk", Icon::Folder, Choice::Open);
+	add(first, firstRight, y, L"Archive...", L"Open a .fui or .swf movie stored inside an .arc archive", Icon::Archive, Choice::OpenArchive);
+#else
 	column(first, firstRight, L"Open a Recent Item", y);
 	for (size_t i = 0; i < recent.size() && (int)i < kMaxRecent; ++i)
 		{
@@ -114,6 +119,7 @@ void build(State &state, const RECT &client, const std::vector<std::wstring> &re
 		add(first, firstRight, y, fileName(file), file, swf ? Icon::Swf : Icon::Document, Choice::Recent, file);
 	}
 	add(first, firstRight, y, L"Open...", L"Browse for a .fui or .swf file to open (Ctrl+O)", Icon::Folder, Choice::Open);
+#endif
 
 	y = top;
 	column(second, secondRight, L"Create New", y);
@@ -121,10 +127,12 @@ void build(State &state, const RECT &client, const std::vector<std::wstring> &re
 	add(second, secondRight, y, L"SWF Document", L"Create a new, empty SWF document", Icon::Swf, Choice::NewSwf);
 
 	y = top;
+#ifndef __EMSCRIPTEN__
 	column(third, thirdRight, L"Open", y);
 	add(third, thirdRight, y, L"FUI or SWF File...", L"Open a .fui or .swf movie from disk", Icon::Folder, Choice::Open);
 	add(third, thirdRight, y, L"Archive...", L"Open a .fui or .swf movie stored inside an .arc archive", Icon::Archive, Choice::OpenArchive);
 	y += theme::scale(14);
+#endif
 	column(third, thirdRight, L"Help", y);
 	add(third, thirdRight, y, L"Keyboard Shortcuts", L"List every keyboard shortcut (F1)", Icon::Help, Choice::Shortcuts);
 	add(third, thirdRight, y, L"About LCE UI Editor", L"Version and credits", Icon::Info, Choice::About);
